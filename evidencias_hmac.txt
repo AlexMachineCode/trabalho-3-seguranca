@@ -1,0 +1,7 @@
+1) Mensagem original: pagamento: conta=12345 valor=500.00
+   HMAC-SHA256     : 4e49e76c24a4734c6fa449394649ff4eeadbce0d9eb094222e8717457690768e
+   Valida?         : True
+
+2) Mensagem alterada : pagamento: conta=12345 valor=9500.00
+   HMAC esperado   : 4e49e76c24a4734c6fa449394649ff4eeadbce0d9eb094222e8717457690768e
+   Valida?         : False

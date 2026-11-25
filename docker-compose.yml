@@ -1,0 +1,47 @@
+services:
+  firewall:
+    image: debian:bookworm-slim
+    container_name: firewall
+    hostname: firewall
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      lab_net:
+        ipv4_address: 10.10.0.254
+    volumes:
+      - ./firewall/entrypoint.sh:/entrypoint.sh:ro
+    command: ["/bin/bash", "/entrypoint.sh"]
+
+  web:
+    image: nginx:alpine
+    container_name: web
+    hostname: web
+    networks:
+      lab_net:
+        ipv4_address: 10.10.0.20
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./nginx/.htpasswd:/etc/nginx/conf.d/.htpasswd:ro
+
+  client:
+    image: debian:bookworm-slim
+    container_name: client
+    hostname: client
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      lab_net:
+        ipv4_address: 10.10.0.10
+    command: ["sleep", "infinity"]
+
+networks:
+  lab_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
