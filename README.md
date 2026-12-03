@@ -53,27 +53,28 @@ Roteiro passo a passo para executar em um único terminal durante a demonstraç�
   ```bash
   docker exec firewall tcpdump -i any -A -n "tcp and port 80" -c 10 > /tmp/cap80.txt 2>&1 &
   sleep 1
-  docker exec client curl -i [http://10.10.0.254/](http://10.10.0.254/)
+  docker exec client curl -i http://10.10.0.254/
   sleep 1
-  cat /tmp/cap80.txt
+  grep -E "IP |GET /|Host:|User-Agent:" /tmp/cap80.txt
   ```
 - [ ] Capturar tráfego HTTPS na porta `443` em segundo plano, inspecionar TLS/certificado e ver a captura:
   ```bash
   docker exec firewall tcpdump -i any -n "tcp and port 443" -c 10 > /tmp/cap443.txt 2>&1 &
+  sleep 1  
+  docker exec client curl -k -v https://10.10.0.254/ 2>&1 | grep -E "SSL|TLS|subject:|issuer:|HTTP/"
   sleep 1
-  docker exec client curl -k -v [https://10.10.0.254/](https://10.10.0.254/) 2>&1 | grep -E "SSL|TLS|subject:|issuer:|HTTP/"
-  sleep 1
-  cat /tmp/cap443.txt
+  grep " IP " /tmp/cap443.txt
   ```
 - [ ] Destacar a diferença entre payload visível no HTTP e conexão cifrada + certificado (`CN=web.local`) no HTTPS.
 
 ### Experimento 2 — Autenticação na Rota Protegida e Integridade com HMAC
 - [ ] Testar `/protegida` sem credencial (`401 Unauthorized`) e com `admin:1234` (`200 OK`) em HTTP e HTTPS:
   ```bash
-  docker exec client curl -i [http://10.10.0.254/protegida](http://10.10.0.254/protegida)
-  docker exec client curl -i -u admin:1234 [http://10.10.0.254/protegida](http://10.10.0.254/protegida)
-  docker exec client curl -k -i [https://10.10.0.254/protegida](https://10.10.0.254/protegida)
-  docker exec client curl -k -i -u admin:1234 [https://10.10.0.254/protegida](https://10.10.0.254/protegida)
+  docker exec client curl -i http://10.10.0.254/protegida
+  docker exec client curl -i -u admin:1234 http://10.10.0.254/protegida
+  
+  docker exec client curl -k -i https://10.10.0.254/protegida
+  docker exec client curl -k -i -u admin:1234 https://10.10.0.254/protegida
   ```
 - [ ] Rodar a verificação de integridade com HMAC-SHA256 mostrando mensagem íntegra (`True`) e mensagem alterada (`False`):
   ```bash
@@ -87,13 +88,14 @@ Roteiro passo a passo para executar em um único terminal durante a demonstraç�
 ### Experimento 3 — Regras de Firewall (`iptables`) e Bloqueio de Conexão
 - [ ] Exibir as tabelas de regras do firewall:
   ```bash
-  docker exec firewall iptables -L -n -v
   docker exec firewall iptables -t nat -L -n -v
+  docker exec firewall iptables -L -n -v
   ```
 - [ ] Aplicar regra de bloqueio (`DROP`), testar que o `curl` falha com timeout e remover a regra (`-D`) para restaurar o serviço:
   ```bash
-  docker exec firewall iptables -I FORWARD -s 10.10.0.10 -p tcp --dport 80 -j DROP
-  docker exec client curl --max-time 3 -i [http://10.10.0.254/](http://10.10.0.254/)
-  docker exec firewall iptables -D FORWARD -s 10.10.0.10 -p tcp --dport 80 -j DROP
-  docker exec client curl -i [http://10.10.0.254/](http://10.10.0.254/)
+    docker exec firewall iptables -I FORWARD -s 10.10.0.10 -p tcp --dport 80 -j DROP
+    docker exec client curl --max-time 3 -i http://10.10.0.254/
+  
+    docker exec firewall iptables -D FORWARD -s 10.10.0.10 -p tcp --dport 80 -j DROP
+    docker exec client curl -i http://10.10.0.254/
   ```
