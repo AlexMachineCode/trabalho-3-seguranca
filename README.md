@@ -4,7 +4,7 @@ Laboratório experimental virtualizado com Docker Compose simulando uma rede cor
 
 ## Arquitetura da Rede
 
-- **`client` (`10.10.0.10`)**: contentor cliente usado para realizar requisições HTTP/HTTPS, testar autenticação e validar bloqueios de rede via `curl`.
+- **`client` (`10.10.0.10`)**: contêiner cliente usado para realizar requisições HTTP/HTTPS, testar autenticação e validar bloqueios de rede via `curl`.
 - **`firewall` (`10.10.0.254`)**: gateway/roteador com `iptables` (`DNAT`, `MASQUERADE` e filtragem `FORWARD`) e `tcpdump` para captura e inspeção de pacotes.
 - **`web` (`10.10.0.20`)**: servidor Nginx expondo rota pública (`/`) e rota protegida (`/protegida`) nas portas `80` (HTTP) e `443` (HTTPS/TLS).
 
@@ -38,10 +38,10 @@ docker compose down
 
 ## Checklist da Apresentação e Demonstração
 
-Roteiro passo a passo para executar num único terminal durante a demonstração:
+Roteiro passo a passo para executar em um único terminal durante a demonstração:
 
 ### Preparação rápida
-- [ ] Conferir se os contentores estão ativos e garantir que o `tcpdump` está instalado no `firewall`:
+- [ ] Conferir se os contêineres estão ativos e garantir que o `tcpdump` está instalado no `firewall`:
   ```bash
   docker compose ps
   docker exec firewall bash -c "command -v tcpdump >/dev/null || (apt-get update && apt-get install -y tcpdump)"
@@ -52,13 +52,17 @@ Roteiro passo a passo para executar num único terminal durante a demonstração
 - [ ] Capturar tráfego HTTP na porta `80` em segundo plano, fazer a requisição do cliente e inspecionar os pacotes em texto claro:
   ```bash
   docker exec firewall tcpdump -i any -A -n "tcp and port 80" -c 10 > /tmp/cap80.txt 2>&1 &
+  sleep 1
   docker exec client curl -i [http://10.10.0.254/](http://10.10.0.254/)
+  sleep 1
   cat /tmp/cap80.txt
   ```
 - [ ] Capturar tráfego HTTPS na porta `443` em segundo plano, inspecionar TLS/certificado e ver a captura:
   ```bash
   docker exec firewall tcpdump -i any -n "tcp and port 443" -c 10 > /tmp/cap443.txt 2>&1 &
+  sleep 1
   docker exec client curl -k -v [https://10.10.0.254/](https://10.10.0.254/) 2>&1 | grep -E "SSL|TLS|subject:|issuer:|HTTP/"
+  sleep 1
   cat /tmp/cap443.txt
   ```
 - [ ] Destacar a diferença entre payload visível no HTTP e conexão cifrada + certificado (`CN=web.local`) no HTTPS.
